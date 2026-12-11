@@ -227,7 +227,7 @@ head(res$flagged)
 # \donttest{
 # save the cleaned database and the report
 write_results(res, outdir = tempdir(), prefix = "example")
-#> Results written to /tmp/RtmpdX2aTc:
+#> Results written to /tmp/Rtmpa6jBrC:
 #>   example_clean.fasta
 #>   example_clean.tax
 #>   example_flagged.tsv
