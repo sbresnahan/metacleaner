@@ -66,14 +66,14 @@ res <- clean_reference(ex("query.fasta"), ex("reference.fasta"),
                        ex("contaminants.fasta"), taxonomy = ex("taxonomy.tax"),
                        verbose = FALSE)
 files <- write_results(res, outdir = tempdir(), prefix = "example")
-#> Results written to /tmp/Rtmpa6jBrC:
+#> Results written to /tmp/RtmpOrlf9o:
 #>   example_clean.fasta
 #>   example_clean.tax
 #>   example_flagged.tsv
 #>   example_summary.txt
 files
 #>                                 fasta                              taxonomy 
-#> "/tmp/Rtmpa6jBrC/example_clean.fasta"   "/tmp/Rtmpa6jBrC/example_clean.tax" 
+#> "/tmp/RtmpOrlf9o/example_clean.fasta"   "/tmp/RtmpOrlf9o/example_clean.tax" 
 #>                               flagged                               summary 
-#> "/tmp/Rtmpa6jBrC/example_flagged.tsv" "/tmp/Rtmpa6jBrC/example_summary.txt" 
+#> "/tmp/RtmpOrlf9o/example_flagged.tsv" "/tmp/RtmpOrlf9o/example_summary.txt" 
 ```
