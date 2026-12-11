@@ -106,7 +106,7 @@ result <- clean_reference(
 #>   retrieving taxonomy for 171 sequence(s)
 #>   0 sequence(s) have no qualifying match in the reference database (0 more rescued by their best hit)
 #>   6 sequence(s) match more than one genus; 0 match a different genus
-#> Done: kept 40 of 52 sequences, flagged 12 (0.3 s).
+#> Done: kept 40 of 52 sequences, flagged 12 (0.2 s).
 result
 #> <metacleaner result>
 #>   query sequences:   52
