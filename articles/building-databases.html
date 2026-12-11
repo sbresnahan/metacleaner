@@ -69,141 +69,314 @@
 
     
     
-<p>This guide builds plant ITS reference and contaminant databases from
-NCBI GenBank and cleans a query database with them. The chunks are not
-evaluated during vignette build; run them in order in a writable working
-directory. Network retrieval requires the suggested packages
-<code>rentrez</code> and <code>xml2</code>.</p>
-<p>The cleaner compares each query sequence with a wanted
-<strong>reference</strong> set and an optional unwanted
-<strong>contaminant</strong> set; see
-<code><a href="../articles/metacleaner.html">vignette("metacleaner")</a></code> for the definitions.</p>
+<p>This guide uses the supplied PCR1 primer pairs to build separate
+ITS1/ITS2 products with an accession-level audit. All examples are
+deliberately stay unevaluated in knitr, so building this vignette never
+downloads records, launches external tools or promises simulation
+results. Run the chunks in order in a writable working directory. The
+bounded network example is a reproducible pilot recipe, never a
+completed worldwide database.</p>
+<p>The cleaner compares candidates with a wanted
+<strong>reference</strong> and an optional unwanted
+<strong>screening</strong> set. A taxonomic disagreement, shared barcode
+or incomplete hit list is a reason to quarantine, not proof that a
+genotype was mislabeled. A broad non-plant search can include unresolved
+environmental eukaryotes; inspect their taxonomy before treating them as
+definitive negatives.</p>
 <div class="section level2">
-<h2 id="setup">1. Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
+<h2 id="setup-and-the-supplied-pcr1-primers">1. Setup and the supplied PCR1 primers<a class="anchor" aria-label="anchor" href="#setup-and-the-supplied-pcr1-primers"></a>
 </h2>
-<p>Keep an NCBI API key in your session environment as
-<code>ENTREZ_KEY</code>. The retriever reads it from the environment and
-does not save it.</p>
+<p>Primer extraction and native cleaning need no external executables.
+Network retrieval needs <code>rentrez</code> and <code>xml2</code>;
+install them separately if needed. Keep an optional NCBI API key in your
+private session environment as <code>ENTREZ_KEY</code>, not in this
+document, scripts, version control or logs. The sequence retriever
+passes it per request and does not save it.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://seantbresnahan.com/metacleaner/">metacleaner</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"rentrez"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>          <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"xml2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Synthesized 5'-to-3' sequences, including the reverse primers.</span></span>
+<span><span class="va">forward</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ITS1 <span class="op">=</span> <span class="st">"GGAAGKARAAGTCGTAACAAGG"</span>,</span>
+<span>             ITS2 <span class="op">=</span> <span class="st">"CAWCGATGAAGAACGYAGC"</span><span class="op">)</span></span>
+<span><span class="va">reverse</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>ITS1 <span class="op">=</span> <span class="st">"GCGTTCAAAGAYTCGATGRTTC"</span>,</span>
+<span>             ITS2 <span class="op">=</span> <span class="st">"RGTTTCTTTTCCTCCGCTTA"</span><span class="op">)</span></span></code></pre></div>
+<p>These are PCR1 u-1/u-2 and u-3/u-4, respectively. PCR2 adapters and
+PCR3 indices are not part of biological reference sequences. There is no
+fixed 310-bp cutoff. The primer extractor removes primer sites, searches
+both strands, permits at most two substitutions per primer by default
+and no indels, and requires the final three 3’ bases of each primer to
+match. IUPAC-degenerate primer bases match corresponding unambiguous
+sequence bases; ambiguous sequence bases count as mismatches. Two
+candidate pairs are enough to flag ambiguous boundaries, even if only
+one has the preferred length. These safeguards describe sequence
+compatibility only.</p>
 </div>
 <div class="section level2">
-<h2 id="download-records-with-resumable-validated-batches">2. Download records with resumable, validated batches<a class="anchor" aria-label="anchor" href="#download-records-with-resumable-validated-batches"></a>
+<h2 id="freeze-a-bounded-search-and-retain-resumable-raw-downloads">2. Freeze a bounded search and retain resumable raw downloads<a class="anchor" aria-label="anchor" href="#freeze-a-bounded-search-and-retain-resumable-raw-downloads"></a>
 </h2>
-<p>This example downloads the first 200 records from each of two
-searches, plant and non-plant, scoped to ITS annotations:</p>
+<p>This example scopes NCBI Nucleotide records to ITS-related
+annotations, length 1–20,000 nt, excluding WGS/TSA records. The
+non-plant set is restricted to eukaryotes. The first 200 records from
+each search are only a small, search-order-biased demonstration; they
+need not contain complete primer sites or both markers. This does not
+mine whole genomes.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">marker_term</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span></span>
 <span>  <span class="st">'(ITS1[All Fields] OR ITS2[All Fields] OR '</span>,</span>
 <span>  <span class="st">'"internal transcribed spacer"[All Fields] OR '</span>,</span>
 <span>  <span class="st">'"5.8S"[All Fields] OR "28S"[All Fields])'</span><span class="op">)</span></span>
 <span><span class="va">scope</span> <span class="op">&lt;-</span> <span class="st">'AND ("1"[SLEN] : "20000"[SLEN]) NOT wgs[PROP] NOT tsa[PROP]'</span></span>
-<span><span class="va">terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  plant <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">marker_term</span>, <span class="st">"AND Embryophyta[Organism]"</span>, <span class="va">scope</span><span class="op">)</span>,</span>
-<span>  nonplant <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">marker_term</span>,</span>
-<span>                   <span class="st">"AND Eukaryota[Organism] NOT Embryophyta[Organism]"</span>, <span class="va">scope</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">plant_term</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">marker_term</span>, <span class="st">"AND Embryophyta[Organism]"</span>, <span class="va">scope</span><span class="op">)</span></span>
+<span><span class="va">nonplant_term</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">marker_term</span>,</span>
+<span>                       <span class="st">"AND Eukaryota[Organism] NOT Embryophyta[Organism]"</span>, <span class="va">scope</span><span class="op">)</span></span>
+<span><span class="va">terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>plant <span class="op">=</span> <span class="va">plant_term</span>, nonplant <span class="op">=</span> <span class="va">nonplant_term</span><span class="op">)</span></span>
 <span><span class="va">raw_files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">terms</span><span class="op">)</span>, <span class="st">"_raw.fasta"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">raw_files</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">terms</span><span class="op">)</span></span>
+<span><span class="va">manifests</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">raw_files</span>, <span class="st">".manifest.rds"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">manifests</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">terms</span><span class="op">)</span></span>
+<span><span class="va">limit</span> <span class="op">&lt;-</span> <span class="fl">200L</span></span>
+<span><span class="va">batch</span> <span class="op">&lt;-</span> <span class="fl">100L</span></span>
 <span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">group</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">terms</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">freeze_ncbi_manifest</span><span class="op">(</span><span class="va">terms</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>, <span class="va">manifests</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>                       max_records <span class="op">=</span> <span class="va">limit</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="../reference/download_ncbi_sequences.html">download_ncbi_sequences</a></span><span class="op">(</span></span>
-<span>    <span class="va">terms</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>, <span class="va">raw_files</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>,</span>
-<span>    max_records <span class="op">=</span> <span class="fl">200</span>, batch_size <span class="op">=</span> <span class="fl">100</span>, resume <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    <span class="va">terms</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>, <span class="va">raw_files</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>, manifest <span class="op">=</span> <span class="va">manifests</span><span class="op">[[</span><span class="va">group</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    max_records <span class="op">=</span> <span class="va">limit</span>, batch_size <span class="op">=</span> <span class="va">batch</span>, resume <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_fasta.html">read_fasta</a></span><span class="op">(</span><span class="va">raw_files</span><span class="op">[[</span><span class="st">"plant"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">screen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_fasta.html">read_fasta</a></span><span class="op">(</span><span class="va">raw_files</span><span class="op">[[</span><span class="st">"nonplant"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">raw</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">screen</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
-<p>Each download freezes accession.version identifiers in a manifest
-(<code>.manifest.rds</code>) with an adjacent <code>.d</code> directory,
-writes validated batches with checksums to the FASTA’s
-<code>.ncbi</code> directory, and publishes the FASTA only after every
-batch is validated. To resume an interrupted download, keep those files
-together and rerun with the same term, <code>max_records</code>,
-<code>batch_size</code>, paths and <code>resume = TRUE</code>. A new
-search scope needs new manifest and output paths.
-<code>time_limit</code> bounds each call in wall-clock seconds and
-pauses at batch boundaries; the optional <code>checkpoint</code>
-callback receives a progress list after each validated batch.</p>
+<p>Keep each manifest <code>.rds</code> <strong>and its adjacent
+<code>.d</code> directory</strong>, together with the raw FASTA’s
+<code>.ncbi</code> batch-state directory. Identifiers are frozen as
+accession.version values before sequences are fetched; sequence lengths,
+identities and batch checksums are validated before publishing the final
+FASTA. On interruption, rerun the loop with exactly the same search
+term, <code>max_records</code>, download <code>batch_size</code>,
+manifest and output paths. <code>resume = TRUE</code> reuses validated
+raw batches, not the count of records in an arbitrary existing FASTA. A
+new scope requires a new manifest/output. Do not use cleaned or
+deduplicated output as retrieval state. Retain sufficient local
+temporary disk for final assembly.</p>
+<p>The older <code><a href="../reference/build_reference_db.html">build_reference_db()</a></code> remains a
+download-and-tidy convenience function; it is not the
+extract/clean/taxonomy-aware builder below. It retains its raw
+manifest/batch state even when <code>keep_download = FALSE</code>. Its
+<code>dereplicate = TRUE</code> is sequence-only deduplication and is
+not suitable for preserving reference taxonomic ambiguity.</p>
 </div>
 <div class="section level2">
-<h2 id="cache-taxonomy-offline">3. Cache taxonomy offline<a class="anchor" aria-label="anchor" href="#cache-taxonomy-offline"></a>
+<h2 id="cache-taxonomy-without-inventing-ranks">3. Cache taxonomy without inventing ranks<a class="anchor" aria-label="anchor" href="#cache-taxonomy-without-inventing-ranks"></a>
 </h2>
-<p><code><a href="../reference/taxonomy_from_ncbi.html">taxonomy_from_ncbi()</a></code> looks up the lineages of the
-accessions you pass and saves them to a cache file for offline
-reuse:</p>
+<p>Taxonomy is attached to original accessions, not to generated
+multi-marker IDs. Save a local table/cache so subsequent builds can run
+offline. For an already curated reference, include all of its accession
+IDs in <code>ids</code> as well. A local table or taxonomizr SQLite
+database may be used instead of NCBI.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">raw</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">screen</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">tax</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/taxonomy_from_ncbi.html">taxonomy_from_ncbi</a></span><span class="op">(</span></span>
 <span>  <span class="va">ids</span>, cache <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="st">"taxonomy_cache.rds"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span><span class="va">tax</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normalize_taxonomy.html">normalize_taxonomy</a></span><span class="op">(</span><span class="va">tax</span>, ids <span class="op">=</span> <span class="va">ids</span><span class="op">)</span></span>
 <span><span class="va">tax_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="st">"taxonomy.tsv"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.table</a></span><span class="op">(</span><span class="va">tax</span>, <span class="va">tax_file</span>, sep <span class="op">=</span> <span class="st">"\t"</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>            quote <span class="op">=</span> <span class="cn">TRUE</span>, na <span class="op">=</span> <span class="st">"NA"</span><span class="op">)</span></span></code></pre></div>
-<p>Ranks that NCBI does not report stay <code>NA</code>. A local
-taxonomizr SQLite database or a plain lineage table can be used instead;
-see <code><a href="../reference/taxonomy_from_ncbi.html">?taxonomy_from_ncbi</a></code> and
-<code><a href="../reference/taxonomy_from_taxonomizr.html">?taxonomy_from_taxonomizr</a></code>.</p>
+<p>Unknown biological ranks and taxids remain missing. Missing
+genus/species names must not be replaced with accessions or parent-rank
+names to make records appear resolved.</p>
 </div>
 <div class="section level2">
-<h2 id="tidy-the-databases">4. Tidy the databases<a class="anchor" aria-label="anchor" href="#tidy-the-databases"></a>
+<h2 id="one-r-entry-point-extraction-cleaning-then-dereplication">4. One R entry point: extraction, cleaning, then dereplication<a class="anchor" aria-label="anchor" href="#one-r-entry-point-extraction-cleaning-then-dereplication"></a>
 </h2>
-<p><code><a href="../reference/build_reference_db.html">build_reference_db()</a></code> applies length and duplicate
-filters and writes the finished FASTA. Dereplicate the contaminant set
-if you like; leave the reference set undereplicated so that identical
-sequences from different genera stay visible to the ambiguity check.</p>
+<p>The example deliberately uses the raw plant corpus as its reference
+and excludes the same original accession from supporting itself; this is
+a corpus-consistency check. For independent evidence, replace
+<code>reference</code> with a separately curated database and supply its
+taxonomy. Self exclusion does not eliminate support from near-duplicate
+records in the same source corpus.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/build_reference_db.html">build_reference_db</a></span><span class="op">(</span><span class="va">terms</span><span class="op">[[</span><span class="st">"plant"</span><span class="op">]</span><span class="op">]</span>, file <span class="op">=</span> <span class="st">"its_pilot/plant_reference.fasta"</span>,</span>
-<span>                   min_length <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/build_reference_db.html">build_reference_db</a></span><span class="op">(</span><span class="va">terms</span><span class="op">[[</span><span class="st">"nonplant"</span><span class="op">]</span><span class="op">]</span>,</span>
-<span>                   file <span class="op">=</span> <span class="st">"its_pilot/nonplant_screen.fasta"</span>,</span>
-<span>                   dereplicate <span class="op">=</span> <span class="cn">TRUE</span>, min_length <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span></code></pre></div>
-<p>Both builders run in memory; for a corpus larger than RAM, download
-and clean in bounded batches in a separate script.</p>
-</div>
-<div class="section level2">
-<h2 id="clean-a-query-database">5. Clean a query database<a class="anchor" aria-label="anchor" href="#clean-a-query-database"></a>
-</h2>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/clean_reference.html">clean_reference</a></span><span class="op">(</span></span>
-<span>  query        <span class="op">=</span> <span class="st">"its2_database.fasta"</span>,</span>
-<span>  reference    <span class="op">=</span> <span class="st">"its_pilot/plant_reference.fasta"</span>,</span>
-<span>  contaminants <span class="op">=</span> <span class="st">"its_pilot/nonplant_screen.fasta"</span>,</span>
-<span>  taxonomy     <span class="op">=</span> <span class="st">"its_pilot/taxonomy.tsv"</span>,</span>
-<span>  level        <span class="op">=</span> <span class="st">"genus"</span></span>
+<code class="sourceCode R"><span><span class="va">db</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_barcode_db.html">build_barcode_db</a></span><span class="op">(</span></span>
+<span>  x <span class="op">=</span> <span class="va">raw_files</span><span class="op">[[</span><span class="st">"plant"</span><span class="op">]</span><span class="op">]</span>, taxonomy <span class="op">=</span> <span class="va">tax_file</span>,</span>
+<span>  forward <span class="op">=</span> <span class="va">forward</span>, reverse <span class="op">=</span> <span class="va">reverse</span>, method <span class="op">=</span> <span class="st">"primers"</span>,</span>
+<span>  extraction_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>max_mismatches <span class="op">=</span> <span class="fl">2L</span>, min_length <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>                         max_length <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span>,</span>
+<span>  reference <span class="op">=</span> <span class="va">raw_files</span><span class="op">[[</span><span class="st">"plant"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  contaminants <span class="op">=</span> <span class="va">raw_files</span><span class="op">[[</span><span class="st">"nonplant"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  identity <span class="op">=</span> <span class="fl">100</span>, coverage <span class="op">=</span> <span class="fl">100</span>, level <span class="op">=</span> <span class="st">"genus"</span>,</span>
+<span>  rescue <span class="op">=</span> <span class="cn">FALSE</span>, exclude_self <span class="op">=</span> <span class="cn">TRUE</span>, engine <span class="op">=</span> <span class="st">"native"</span>,</span>
+<span>  threads <span class="op">=</span> <span class="fl">1L</span>, max_hits <span class="op">=</span> <span class="fl">1000L</span>,</span>
+<span>  dereplicate <span class="op">=</span> <span class="cn">TRUE</span>, derep_rank <span class="op">=</span> <span class="st">"species"</span>,</span>
+<span>  both_strands <span class="op">=</span> <span class="cn">TRUE</span>, containment <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="st">"built"</span><span class="op">)</span>,</span>
+<span>  prefix <span class="op">=</span> <span class="st">"plant_ITS"</span>, write_extraction_failures <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">result</span></span>
-<span><span class="fu"><a href="../reference/write_results.html">write_results</a></span><span class="op">(</span><span class="va">result</span>, outdir <span class="op">=</span> <span class="st">"its_pilot/cleaned"</span><span class="op">)</span></span></code></pre></div>
-<p>Inspect <code>result$flagged</code> for the reason and the hit behind
-each removal. <code><a href="../reference/classify_queries.html">?classify_queries</a></code> documents the exact
-decision rules, including the quarantine of queries whose reference hit
-list was truncated by the hit limit (raise <code>max_hits</code> in
-<code><a href="../reference/search_sequences.html">search_sequences()</a></code> and rerun).</p>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">stage</span>, <span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">reason</span><span class="op">)</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">files</span></span></code></pre></div>
+<p>The historical defaults are <code>rescue = TRUE</code> and
+<code>exclude_self = FALSE</code>; the example overrides both. Rescue
+can retain a candidate supported only by a lower-scoring same-genus hit.
+Inspect <code>self_only</code> and <code>rescued</code> in marker-wise
+cleaning status; a self-only match is not validation. With
+<code>reference = NULL</code> the builder uses valid raw inputs as its
+reference. Setting <code>rescue = FALSE</code> alone does not exclude
+self matches.</p>
+<p>The 100% identity/100% query-coverage setting is a historical
+baseline, not an optimized read-assignment rule or a measured 99%
+precision claim. Threshold calibration and leakage-controlled
+simulations are separate work; no simulation outcomes are asserted
+here.</p>
+<div class="section level3">
+<h3 id="audit-and-marker-wise-outputs">Audit and marker-wise outputs<a class="anchor" aria-label="anchor" href="#audit-and-marker-wise-outputs"></a>
+</h3>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">db</span><span class="op">$</span><span class="va">extraction</span><span class="op">$</span><span class="va">coordinates</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">extraction</span><span class="op">$</span><span class="va">flagged</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">audit</span></span>
+<span><span class="va">db</span><span class="op">$</span><span class="va">map</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">cleaning</span>, <span class="kw">function</span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="va">z</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">dereplication</span>, <span class="kw">function</span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="va">z</span><span class="op">$</span><span class="va">ambiguous_groups</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Explicit marker-specific exports; the builder's combined multi-marker</span></span>
+<span><span class="co"># FASTA uses accession|marker IDs. Join via audit fields, not string splitting.</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">m</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ITS1"</span>, <span class="st">"ITS2"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">kept_ids</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="va">taxonomy</span><span class="op">$</span><span class="va">id</span><span class="op">[</span><span class="va">db</span><span class="op">$</span><span class="va">taxonomy</span><span class="op">$</span><span class="va">id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span></span>
+<span>    <span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">representative</span><span class="op">[</span><span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">marker</span> <span class="op">==</span> <span class="va">m</span><span class="op">]</span><span class="op">]</span></span>
+<span>  <span class="va">quarantined_ids</span> <span class="op">&lt;-</span> <span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">output_id</span><span class="op">[</span></span>
+<span>    <span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">marker</span> <span class="op">==</span> <span class="va">m</span> <span class="op">&amp;</span> <span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">stage</span> <span class="op">==</span> <span class="st">"cleaning"</span><span class="op">]</span></span>
+<span>  <span class="va">quarantined_ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">quarantined_ids</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">quarantine</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/write_fasta.html">write_fasta</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">sequences</span><span class="op">[</span><span class="va">kept_ids</span><span class="op">]</span>,</span>
+<span>              <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"_clean.fasta"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/write_fasta.html">write_fasta</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">quarantine</span><span class="op">[</span><span class="va">quarantined_ids</span><span class="op">]</span>,</span>
+<span>              <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"_quarantine.fasta"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.table</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">taxonomy</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">kept_ids</span>, <span class="va">db</span><span class="op">$</span><span class="va">taxonomy</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
+<span>              <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"its_pilot"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"_taxonomy.tsv"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>              sep <span class="op">=</span> <span class="st">"\t"</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span>, quote <span class="op">=</span> <span class="cn">TRUE</span>, na <span class="op">=</span> <span class="st">"NA"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>Coordinates are 1-based inclusive on the original raw sequence, with
+start &lt;= end, a strand field, primer mismatch counts and support
+method. Multiple primer-pair evidence rows can occur for an ambiguous
+extraction. Audit/map have exactly one row per original accession/marker
+and retain failures as well as direct mappings to final
+representatives.</p>
+<p>Builder outputs are <code>_clean.fasta</code>,
+<code>_taxonomy.tsv</code>, <code>_extracted.fasta</code>,
+<code>_quarantine.fasta</code>, <code>_audit.tsv</code>,
+<code>_map.tsv</code> and <code>_coordinates.tsv</code>. Quarantine
+contains extracted barcodes that fail cleaning. Extraction failures
+(including ambiguous boundaries) are recorded separately in
+coordinates/audit and optionally
+<code>_extraction_failed_raw.fasta</code>, which contains original raw
+records. One raw record may pass one marker and fail another; empty
+outputs are valid. Reusing an output prefix requires an explicit
+<code>overwrite = TRUE</code>; raw retrieval state is separate.</p>
+<p>Known hit-limit truncation is flagged as
+<code>"incomplete reference evidence (hit limit)"</code>; increase
+<code>max_hits</code> and rerun, since a truncated same-genus subset
+does not establish agreement. For user-supplied hit tables, preserve
+completeness metadata as described in <code><a href="../reference/classify_queries.html">?classify_queries</a></code>.
+One reported hit cannot rule out an equally good hit from another
+genus.</p>
+</div>
 </div>
 <div class="section level2">
-<h2 id="dereplication-as-a-separate-step">6. Dereplication as a separate step<a class="anchor" aria-label="anchor" href="#dereplication-as-a-separate-step"></a>
+<h2 id="taxonomy-aware-deduplication-as-a-separate-step">5. Taxonomy-aware deduplication as a separate step<a class="anchor" aria-label="anchor" href="#taxonomy-aware-deduplication-as-a-separate-step"></a>
 </h2>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tidy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dereplicate.html">dereplicate</a></span><span class="op">(</span><span class="st">"its_pilot/nonplant_screen.fasta"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/dereplicate.html">dereplicate()</a></code> keeps the first copy of every distinct
-sequence, counting a sequence and its reverse complement as duplicates
-by default. Do not run it on a reference database used by
-<code><a href="../reference/clean_reference.html">clean_reference()</a></code>: identical sequences from different
-genera are the ambiguity signal.</p>
+<code class="sourceCode R"><span><span class="co"># Split first: an identical string from two markers is not one barcode.</span></span>
+<span><span class="va">dedup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ITS1"</span>, <span class="st">"ITS2"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">db</span><span class="op">$</span><span class="va">sequences</span><span class="op">)</span>,</span>
+<span>                   <span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">representative</span><span class="op">[</span><span class="va">db</span><span class="op">$</span><span class="va">audit</span><span class="op">$</span><span class="va">marker</span> <span class="op">==</span> <span class="va">m</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/dereplicate_by_taxonomy.html">dereplicate_by_taxonomy</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span><span class="op">$</span><span class="va">sequences</span><span class="op">[</span><span class="va">ids</span><span class="op">]</span>,</span>
+<span>    <span class="va">db</span><span class="op">$</span><span class="va">taxonomy</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">ids</span>, <span class="va">db</span><span class="op">$</span><span class="va">taxonomy</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
+<span>    rank <span class="op">=</span> <span class="st">"species"</span>, both_strands <span class="op">=</span> <span class="cn">TRUE</span>, containment <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ITS1"</span>, <span class="st">"ITS2"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dedup</span>, <span class="kw">function</span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="va">z</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dedup</span>, <span class="kw">function</span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="va">z</span><span class="op">$</span><span class="va">ambiguous_groups</span><span class="op">)</span></span></code></pre></div>
+<p>Exact indexed deduplication merges only records with matching
+normalized taxid and all seven lineage fields, requiring a positive
+taxid or resolved genus/species lineage. Unresolved records remain
+separate. <code>rank</code> is a resolution requirement, not permission
+to merge distinct species. Cross-taxon identical sequences remain
+visible. Optional <code>containment = TRUE</code> is also within-lineage
+and maps directly to a retained representative. It does not turn
+ambiguous shared sequences into resolved identifications. The unified
+builder always keeps markers separate; when dereplicating mixed-marker
+data yourself, split by marker first.</p>
 </div>
 <div class="section level2">
-<h2 id="attribution">Attribution<a class="anchor" aria-label="anchor" href="#attribution"></a>
+<h2 id="optional-profile-engines-auxiliary-predictions">6. Optional profile engines: auxiliary predictions<a class="anchor" aria-label="anchor" href="#optional-profile-engines-auxiliary-predictions"></a>
 </h2>
-<p>The iterative profile-extraction and taxonomy-supervised
-dereplication design is credited to Richardson, R.T., Sponsler, D.B.,
-McMinn-Sauder, H. and Johnson, R.M. (2019), <em>MetaCurator: A hidden
-Markov model-based toolkit for extracting and curating sequences from
+<p>These calls are not run by knitr. Install the executables separately
+and put them on <code>PATH</code>, or supply their paths. Missing tools
+are errors only when the corresponding method is requested.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Supply actual curated, pretrimmed seeds and local input records.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="st">"curated_rbcL_seeds.fasta"</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="st">"rbcL_raw.fasta"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hmm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_barcodes.html">extract_barcodes</a></span><span class="op">(</span></span>
+<span>  <span class="st">"rbcL_raw.fasta"</span>, method <span class="op">=</span> <span class="st">"hmm"</span>, marker <span class="op">=</span> <span class="st">"rbcL"</span>,</span>
+<span>  seeds <span class="op">=</span> <span class="st">"curated_rbcL_seeds.fasta"</span>,</span>
+<span>  iterations <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fl">1L</span><span class="op">)</span>, coverage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0.98</span><span class="op">)</span>,</span>
+<span>  max_exemplars <span class="op">=</span> <span class="fl">100L</span>, threads <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  mafft <span class="op">=</span> <span class="st">"mafft"</span>, hmmbuild <span class="op">=</span> <span class="st">"hmmbuild"</span>, nhmmer <span class="op">=</span> <span class="st">"nhmmer"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">hmm</span><span class="op">$</span><span class="va">coordinates</span></span>
+<span><span class="va">hmm</span><span class="op">$</span><span class="va">diagnostics</span></span></code></pre></div>
+<p>MAFFT aligns training examples; HMMER builds/searches a nucleotide
+profile on both strands. Coverage is the aligned model span divided by
+the HMM <code>LENG</code>, never the target sequence length. Anchor
+seeds remain in the bounded training set. Profile coordinates are not
+evidence that both PCR1 binding sites exist.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">its_regions</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_barcodes.html">extract_barcodes</a></span><span class="op">(</span></span>
+<span>  <span class="va">raw_files</span><span class="op">[[</span><span class="st">"plant"</span><span class="op">]</span><span class="op">]</span>, method <span class="op">=</span> <span class="st">"itsx"</span>,</span>
+<span>  marker <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ITS1"</span>, <span class="st">"ITS2"</span><span class="op">)</span>, organism <span class="op">=</span> <span class="st">"T"</span>, threads <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  itsx <span class="op">=</span> <span class="st">"ITSx"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">its_regions</span><span class="op">$</span><span class="va">coordinates</span></span></code></pre></div>
+<p><code>organism = "T"</code> restricts ITSx to its Tracheophyta
+profiles and is only an example, not complete land-plant/non-target
+screening; use the appropriate profile selection for the biological
+scope. ITSx and its own dependencies must be installed. Verify real
+version-specific positions and strand output before relying on the
+wrapper. A numeric region interval alone does not establish
+completeness: inspect ITSx problem/partial-region annotations and
+whether both flanking boundaries were detected, which are not
+represented by the wrapper’s generic <code>extracted</code> status.
+HMM/ITSx results carry distinct support labels and should remain
+auxiliary to primer-defined amplicons.</p>
+</div>
+<div class="section level2">
+<h2 id="memory-reproducibility-and-attribution">7. Memory, reproducibility and attribution<a class="anchor" aria-label="anchor" href="#memory-reproducibility-and-attribution"></a>
+</h2>
+<p><code><a href="../reference/build_barcode_db.html">build_barcode_db()</a></code> holds raw sequences, extracted
+products and search results in RAM. It and
+<code><a href="../reference/build_reference_db.html">build_reference_db()</a></code> are not streaming/sharded full-corpus
+pipelines. For large databases use a separate, explicitly planned script
+with bounded retrieval/search shards, global cross-taxon checks and
+retained provenance. Freezing a manifest does not make an in-memory
+builder suitable for every corpus size. Save package/tool versions,
+taxonomy snapshot, primer settings, manifests and accession maps; these
+examples make no claim of a finished full build or benchmark.</p>
+<p>The iterative HMM-extraction and taxonomy-supervised dereplication
+design is credited to Richardson, R.T., Sponsler, D.B., McMinn-Sauder,
+H. and Johnson, R.M. (2019), <em>MetaCurator: A hidden Markov
+model-based toolkit for extracting and curating sequences from
 taxonomically-informative genetic markers</em>, Methods in Ecology and
 Evolution, <a href="https://doi.org/10.1111/2041-210X.13314" class="external-link uri">https://doi.org/10.1111/2041-210X.13314</a>. metacleaner
-implements the design independently in R; see the installed
+implements a new, independently written R workflow; it bundles none of
+the upstream scripts and claims no exact equivalence. The comparison
+source is MetaCurator commit
+<code>c01772e779001ccb71904e8457fca32c9bd55859</code>; its repository
+supplies GNU GPL version 3. See the installed
 <code>MetaCurator-NOTICE</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

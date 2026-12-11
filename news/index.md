@@ -2,6 +2,19 @@
 
 ## metacleaner 2.1.0
 
+- [`build_barcode_db()`](https://seantbresnahan.com/metacleaner/reference/build_barcode_db.md)
+  integrates retrieval, marker extraction, cleanup, taxonomy-aware
+  dereplication and complete accession/decision audits.
+- [`extract_barcodes()`](https://seantbresnahan.com/metacleaner/reference/extract_barcodes.md)
+  supports IUPAC-aware primer pairs on both strands, optional iterative
+  profile extraction (MAFFT plus HMMER) and optional ITSx. Profile-only
+  predictions are kept separate from confirmed primer-coordinate
+  amplicons.
+- [`dereplicate_by_taxonomy()`](https://seantbresnahan.com/metacleaner/reference/dereplicate_by_taxonomy.md)
+  uses indexed exact sequence grouping and optional within-lineage
+  containment while keeping shared cross-taxon sequences.
+  [`normalize_taxonomy()`](https://seantbresnahan.com/metacleaner/reference/normalize_taxonomy.md)
+  preserves missing biological ranks.
 - NCBI downloads now freeze accession.version identifiers in a manifest
   (`uid-summary-v1`: history EFetch UID pages followed by explicit
   ESummary accession.version resolution) and resume only from validated,

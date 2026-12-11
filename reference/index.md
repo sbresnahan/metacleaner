@@ -19,6 +19,20 @@ Download sequences from NCBI GenBank inside R.
 - [`download_ncbi_sequences()`](https://seantbresnahan.com/metacleaner/reference/download_ncbi_sequences.md)
   : Download sequences from NCBI GenBank
 
+## Barcode workflow
+
+Build a barcode database in one call, extract marker regions with PCR
+primers, and dereplicate within biological lineages.
+
+- [`build_barcode_db()`](https://seantbresnahan.com/metacleaner/reference/build_barcode_db.md)
+  : Build a cleaned, taxonomy-aware barcode database
+- [`extract_barcodes()`](https://seantbresnahan.com/metacleaner/reference/extract_barcodes.md)
+  : Extract barcode regions with primers or optional profile tools
+- [`dereplicate_by_taxonomy()`](https://seantbresnahan.com/metacleaner/reference/dereplicate_by_taxonomy.md)
+  : Dereplicate sequences without discarding taxonomic ambiguity
+- [`normalize_taxonomy()`](https://seantbresnahan.com/metacleaner/reference/normalize_taxonomy.md)
+  : Normalize a local biological taxonomy table
+
 ## Taxonomy
 
 Read taxonomy from a file, from NCBI web services, or from a local

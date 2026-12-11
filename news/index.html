@@ -38,7 +38,13 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.1.0" id="metacleaner-210">metacleaner 2.1.0<a class="anchor" aria-label="anchor" href="#metacleaner-210"></a></h2>
-<ul><li>NCBI downloads now freeze accession.version identifiers in a manifest (<code>uid-summary-v1</code>: history EFetch UID pages followed by explicit ESummary accession.version resolution) and resume only from validated, manifest-bound batch files.</li>
+<ul><li>
+<code><a href="../reference/build_barcode_db.html">build_barcode_db()</a></code> integrates retrieval, marker extraction, cleanup, taxonomy-aware dereplication and complete accession/decision audits.</li>
+<li>
+<code><a href="../reference/extract_barcodes.html">extract_barcodes()</a></code> supports IUPAC-aware primer pairs on both strands, optional iterative profile extraction (MAFFT plus HMMER) and optional ITSx. Profile-only predictions are kept separate from confirmed primer-coordinate amplicons.</li>
+<li>
+<code><a href="../reference/dereplicate_by_taxonomy.html">dereplicate_by_taxonomy()</a></code> uses indexed exact sequence grouping and optional within-lineage containment while keeping shared cross-taxon sequences. <code><a href="../reference/normalize_taxonomy.html">normalize_taxonomy()</a></code> preserves missing biological ranks.</li>
+<li>NCBI downloads now freeze accession.version identifiers in a manifest (<code>uid-summary-v1</code>: history EFetch UID pages followed by explicit ESummary accession.version resolution) and resume only from validated, manifest-bound batch files.</li>
 <li>Known truncated reference hit lists are quarantined as <code>"incomplete reference evidence (hit limit)"</code> instead of being treated as complete taxonomic agreement. Status tables report evidence completeness, rescue and <code>self_only</code> fields.</li>
 <li>Existing cleaning thresholds remain 100/100.</li>
 </ul></div>
