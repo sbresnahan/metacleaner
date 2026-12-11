@@ -135,6 +135,6 @@ if (requireNamespace("rentrez", quietly = TRUE)) {
 #> NCBI search found 399 record(s); freezing a manifest for 20.
 #> Manifest frozen: 20 accession.version record(s).
 #>   batch 1 / 1 (20 / 20 records)
-#> Published /tmp/RtmpSMbL3M/file1bd717bc8b2d.fasta with 20 record(s).
+#> Published /tmp/RtmpFSqoL4/file1daeff57255.fasta with 20 record(s).
 # }
 ```
