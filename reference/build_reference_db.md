@@ -16,7 +16,11 @@ build_reference_db(
   max_records = Inf,
   keep_download = FALSE,
   api_key = Sys.getenv("ENTREZ_KEY"),
-  verbose = TRUE
+  verbose = TRUE,
+  manifest = NULL,
+  resume = TRUE,
+  batch_size = 500,
+  retries = 4L
 )
 ```
 
@@ -59,6 +63,28 @@ build_reference_db(
 - verbose:
 
   Print progress. Default \`TRUE\`.
+
+- manifest:
+
+  Frozen manifest path, or \`NULL\` (default) to place it beside the raw
+  FASTA. Raw batch state and the manifest are retained even when
+  \`keep_download = FALSE\`, allowing reuse without a new search.
+
+- resume:
+
+  Resume from validated, manifest-bound batch files, never by counting
+  or appending to an existing FASTA. If \`FALSE\` (default), existing
+  output or batch state is an error.
+
+- batch_size:
+
+  Records per validated local batch (max 10000). Default 500. Transport
+  requests may be smaller to bound request URL sizes.
+
+- retries:
+
+  Maximum attempts per request, including malformed responses. Default
+  4.
 
 ## Value
 

@@ -17,6 +17,8 @@ Start with \`vignette("metacleaner")\`.
 
 Useful links:
 
+- <https://seantbresnahan.com/metacleaner/>
+
 - <https://github.com/sbresnahan/metacleaner>
 
 - Report bugs at <https://github.com/sbresnahan/metacleaner/issues>

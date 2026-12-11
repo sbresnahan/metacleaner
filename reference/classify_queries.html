@@ -5,7 +5,7 @@ if you produced the hit tables yourself (for example with
 [search_sequences()])."><meta property="og:description" content="Applies the metacleaner decision rules to search results. This is the
 classification step used inside [clean_reference()]; call it directly only
 if you produced the hit tables yourself (for example with
-[search_sequences()])."><meta property="og:image" content="https://sbresnahan.github.io/metacleaner/reference/figures/social-preview.png"><meta property="og:image:alt" content="metacleaner: automated curation of barcode sequence databases for metabarcoding and metagenomics"></head><body>
+[search_sequences()])."><meta property="og:image" content="https://seantbresnahan.com/metacleaner/reference/figures/social-preview.png"><meta property="og:image:alt" content="metacleaner: automated curation of barcode sequence databases for metabarcoding and metagenomics"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@ if you produced the hit tables yourself (for example with
 
     <a class="navbar-brand me-2" href="../index.html">metacleaner</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ if you produced the hit tables yourself (for example with
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Decide which query sequences to flag</h1>
-      <small class="dont-index">Source: <a href="https://github.com/sbresnahan/metacleaner/blob/v2.0.0/R/classify.R" class="external-link"><code>R/classify.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/sbresnahan/metacleaner/blob/main/R/classify.R" class="external-link"><code>R/classify.R</code></a></small>
       <div class="d-none name"><code>classify_queries.Rd</code></div>
     </div>
 
@@ -112,7 +112,7 @@ best hit agrees with their taxonomy at `level` (see rule 2). Default
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with elements `status` (one row per query: `id`, `flagged`,
   `reason`, `database`, `top_hit`, `identity`, `coverage`, `n_hits`,
-  `hit_taxa`) and `lineages` (the lineage table used).</p>
+  `hit_taxa`, `evidence_complete`, `self_only`, `rescued`) and `lineages`.</p>
     </div>
     <div class="section level2">
     <h2 id="decision-rules">Decision rules<a class="anchor" aria-label="anchor" href="#decision-rules"></a></h2>
@@ -135,7 +135,12 @@ reason it is flagged.
    taxon).
 6. **matches different &lt;level&gt;**: all qualifying hits belong to one taxon
    that differs from the query's.</p>
-<p>Queries not flagged by any rule are kept.</p>
+<p>Queries not flagged by any rule are kept.
+Before reference agreement is evaluated, a known truncated hit list is
+quarantined as `"incomplete reference evidence (hit limit)"`. Increase the
+search limit or supply complete, sharded evidence. User-produced hit
+tables should supply `n_pass` or `evidence_complete`; completeness cannot
+otherwise be inferred.</p>
     </div>
 
     <div class="section level2">

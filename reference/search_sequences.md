@@ -129,13 +129,13 @@ db <- c(s1 = "TTTTACGTACGTTAGCATGCATCGATCGATGCTAGCTAGGTTTT",
 search_sequences(q, db, verbose = FALSE)
 #>   query subject identity coverage score strand qstart qend sstart send pass
 #> 1    q1      s1      100      100    72      +      1   36      5   40 TRUE
-#>   n_pass
-#> 1      1
+#>   n_pass evidence_complete
+#> 1      1              TRUE
 search_sequences(q, db, identity = 95, coverage = 95, verbose = FALSE)
 #>   query subject  identity coverage score strand qstart qend sstart send pass
 #> 1    q1      s1 100.00000      100    72      +      1   36      5   40 TRUE
 #> 2    q1      s2  97.22222      100    66      +      1   36      1   36 TRUE
-#>   n_pass
-#> 1      2
-#> 2      2
+#>   n_pass evidence_complete
+#> 1      2              TRUE
+#> 2      2              TRUE
 ```

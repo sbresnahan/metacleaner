@@ -7,7 +7,7 @@ directly."><meta property="og:description" content="Finds, for every query seque
 with at least `identity` percent identity over at least `coverage` percent
 of the query length (both strands are searched). This is the search step
 used inside [clean_reference()]; most users do not need to call it
-directly."><meta property="og:image" content="https://sbresnahan.github.io/metacleaner/reference/figures/social-preview.png"><meta property="og:image:alt" content="metacleaner: automated curation of barcode sequence databases for metabarcoding and metagenomics"></head><body>
+directly."><meta property="og:image" content="https://seantbresnahan.com/metacleaner/reference/figures/social-preview.png"><meta property="og:image:alt" content="metacleaner: automated curation of barcode sequence databases for metabarcoding and metagenomics"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +15,7 @@ directly."><meta property="og:image" content="https://sbresnahan.github.io/metac
 
     <a class="navbar-brand me-2" href="../index.html">metacleaner</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ directly."><meta property="og:image" content="https://sbresnahan.github.io/metac
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Search query sequences against a database of sequences</h1>
-      <small class="dont-index">Source: <a href="https://github.com/sbresnahan/metacleaner/blob/v2.0.0/R/search.R" class="external-link"><code>R/search.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/sbresnahan/metacleaner/blob/main/R/search.R" class="external-link"><code>R/search.R</code></a></small>
       <div class="d-none name"><code>search_sequences.Rd</code></div>
     </div>
 
@@ -182,15 +182,15 @@ coverage is `qcovs`, as in metacleaner 1.x.</p>
 <span class="r-in"><span><span class="fu">search_sequences</span><span class="op">(</span><span class="va">q</span>, <span class="va">db</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   query subject identity coverage score strand qstart qend sstart send pass</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1    q1      s1      100      100    72      +      1   36      5   40 TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   n_pass</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   n_pass evidence_complete</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1              TRUE</span>
 <span class="r-in"><span><span class="fu">search_sequences</span><span class="op">(</span><span class="va">q</span>, <span class="va">db</span>, identity <span class="op">=</span> <span class="fl">95</span>, coverage <span class="op">=</span> <span class="fl">95</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   query subject  identity coverage score strand qstart qend sstart send pass</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1    q1      s1 100.00000      100    72      +      1   36      5   40 TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2    q1      s2  97.22222      100    66      +      1   36      1   36 TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   n_pass</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   n_pass evidence_complete</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      2              TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2              TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

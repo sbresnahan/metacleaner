@@ -5,7 +5,7 @@ metacleaner databases: downloads all NCBI Nucleotide records that match
 (optionally) duplicate sequences and writes one sequence per line."><meta property="og:description" content="A one-step replacement for the shell commands previously needed to build
 metacleaner databases: downloads all NCBI Nucleotide records that match
 `term`, simplifies the headers to accessions, removes empty and
-(optionally) duplicate sequences and writes one sequence per line."><meta property="og:image" content="https://sbresnahan.github.io/metacleaner/reference/figures/social-preview.png"><meta property="og:image:alt" content="metacleaner: automated curation of barcode sequence databases for metabarcoding and metagenomics"></head><body>
+(optionally) duplicate sequences and writes one sequence per line."><meta property="og:image" content="https://seantbresnahan.com/metacleaner/reference/figures/social-preview.png"><meta property="og:image:alt" content="metacleaner: automated curation of barcode sequence databases for metabarcoding and metagenomics"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@ metacleaner databases: downloads all NCBI Nucleotide records that match
 
     <a class="navbar-brand me-2" href="../index.html">metacleaner</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ metacleaner databases: downloads all NCBI Nucleotide records that match
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Build a reference (or contaminant) database from NCBI</h1>
-      <small class="dont-index">Source: <a href="https://github.com/sbresnahan/metacleaner/blob/v2.0.0/R/ncbi.R" class="external-link"><code>R/ncbi.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/sbresnahan/metacleaner/blob/main/R/ncbi.R" class="external-link"><code>R/ncbi.R</code></a></small>
       <div class="d-none name"><code>build_reference_db.Rd</code></div>
     </div>
 
@@ -60,7 +60,11 @@ metacleaner databases: downloads all NCBI Nucleotide records that match
 <span>  max_records <span class="op">=</span> <span class="cn">Inf</span>,</span>
 <span>  keep_download <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  api_key <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"ENTREZ_KEY"</span><span class="op">)</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  manifest <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  resume <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  batch_size <span class="op">=</span> <span class="fl">500</span>,</span>
+<span>  retries <span class="op">=</span> <span class="fl">4L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -104,6 +108,28 @@ environment variable.</p></dd>
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Print progress. Default `TRUE`.</p></dd>
+
+
+<dt id="arg-manifest">manifest<a class="anchor" aria-label="anchor" href="#arg-manifest"></a></dt>
+<dd><p>Frozen manifest path, or `NULL` (default) to place it beside
+the raw FASTA. Raw batch state and the manifest are retained even when
+`keep_download = FALSE`, allowing reuse without a new search.</p></dd>
+
+
+<dt id="arg-resume">resume<a class="anchor" aria-label="anchor" href="#arg-resume"></a></dt>
+<dd><p>Resume from validated, manifest-bound batch files, never by
+counting or appending to an existing FASTA. If `FALSE` (default), existing
+output or batch state is an error.</p></dd>
+
+
+<dt id="arg-batch-size">batch_size<a class="anchor" aria-label="anchor" href="#arg-batch-size"></a></dt>
+<dd><p>Records per validated local batch (max 10000). Default
+500. Transport requests may be smaller to bound request URL sizes.</p></dd>
+
+
+<dt id="arg-retries">retries<a class="anchor" aria-label="anchor" href="#arg-retries"></a></dt>
+<dd><p>Maximum attempts per request, including malformed responses.
+Default 4.</p></dd>
 
 </dl></div>
     <div class="section level2">
