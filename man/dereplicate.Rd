@@ -19,10 +19,10 @@ A named character vector with duplicates removed.
 Keeps the first copy of every distinct sequence, like `seqkit rmdup -s`.
 }
 \details{
-Be careful when de-replicating a *reference* ("good") database that is
+Be careful when dereplicating a *reference* ("good") database that is
 used by [clean_reference()]: if two genera share an identical sequence,
 keeping only one copy hides exactly the ambiguity that the
-"matches multiple genus" check is designed to detect. De-replicating the
+"matches multiple genus" check is designed to detect. Dereplicating the
 contaminant database is harmless.
 }
 \examples{

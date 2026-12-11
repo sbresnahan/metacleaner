@@ -25,6 +25,11 @@
 #'    that differs from the query's.
 #'
 #' Queries not flagged by any rule are kept.
+#' Before reference agreement is evaluated, a known truncated hit list is
+#' quarantined as `"incomplete reference evidence (hit limit)"`. Increase the
+#' search limit or supply complete, sharded evidence. User-produced hit
+#' tables should supply `n_pass` or `evidence_complete`; completeness cannot
+#' otherwise be inferred.
 #'
 #' @param query_ids Character vector of all query IDs.
 #' @param reference_hits Data frame of hits against the reference database,
@@ -45,7 +50,7 @@
 #'
 #' @return A list with elements `status` (one row per query: `id`, `flagged`,
 #'   `reason`, `database`, `top_hit`, `identity`, `coverage`, `n_hits`,
-#'   `hit_taxa`) and `lineages` (the lineage table used).
+#'   `hit_taxa`, `evidence_complete`, `self_only`, `rescued`) and `lineages`.
 #' @examples
 #' hits <- data.frame(query = c("q1", "q2", "q2"), subject = c("r1", "r2", "r3"),
 #'                    identity = 100, coverage = 100, score = 1, pass = TRUE)
@@ -68,7 +73,8 @@ classify_queries <- function(query_ids, reference_hits, contaminant_hits = NULL,
   st <- data.frame(id = ids, flagged = FALSE, reason = NA_character_,
                    database = NA_character_, top_hit = NA_character_,
                    identity = NA_real_, coverage = NA_real_, n_hits = 0L,
-                   hit_taxa = NA_character_, stringsAsFactors = FALSE)
+                   hit_taxa = NA_character_, evidence_complete = TRUE,
+                   self_only = FALSE, rescued = FALSE, stringsAsFactors = FALSE)
   rh <- order_hits(reference_hits)
   ch <- if (is.null(contaminant_hits)) NULL else order_hits(contaminant_hits)
 
@@ -100,13 +106,30 @@ classify_queries <- function(query_ids, reference_hits, contaminant_hits = NULL,
 
   # 2. reference database
   rh <- rh[rh$query %in% remaining, , drop = FALSE]
+  incomplete <- character()
+  if ("evidence_complete" %in% names(rh)) {
+    incomplete <- unique(rh$query[is.na(rh$evidence_complete) | !rh$evidence_complete])
+  }
+  if ("n_pass" %in% names(rh) && nrow(rh)) {
+    counts <- table(unique(rh[rh$pass, c("query", "subject"), drop = FALSE])$query)
+    observed <- as.numeric(counts[rh$query])
+    observed[is.na(observed)] <- 0
+    incomplete <- union(incomplete, rh$query[!is.na(rh$n_pass) & rh$n_pass > observed])
+  }
+  if (length(incomplete)) {
+    st <- set_flag(st, incomplete, "incomplete reference evidence (hit limit)",
+                   "reference", rh)
+    st$evidence_complete[match(incomplete, st$id)] <- FALSE
+    remaining <- setdiff(remaining, incomplete)
+    rh <- rh[rh$query %in% remaining, , drop = FALSE]
+  }
   rp <- rh[rh$pass, , drop = FALSE]
   nomatch <- setdiff(remaining, rp$query)
   rf <- rh[!rh$pass & rh$query %in% nomatch, , drop = FALSE]
   rf <- rf[!duplicated(rf$query), , drop = FALSE]
 
   # taxonomy for everything we need
-  need <- unique(c(remaining, rp$subject, rf$subject,
+  need <- unique(c(ids, rp$subject, rf$subject,
                    if (!is.null(ch)) st$top_hit[!is.na(st$top_hit)]))
   msg(verbose, "  retrieving taxonomy for ", length(need), " sequence(s)")
   lin <- get_lineages(need, sources, verbose = verbose)
@@ -124,6 +147,7 @@ classify_queries <- function(query_ids, reference_hits, contaminant_hits = NULL,
     rescued <- rf$query[ok]
     if (length(rescued)) rp <- rbind(rp, rf[ok, , drop = FALSE])
   }
+  st$rescued[match(rescued, st$id)] <- TRUE
   nm <- setdiff(nomatch, rescued)
   if (length(nm)) st <- set_flag(st, nm, "no match in reference database", "reference", rf)
   msg(verbose, "  ", length(nm), " sequence(s) have no qualifying match in the reference database",
@@ -132,6 +156,10 @@ classify_queries <- function(query_ids, reference_hits, contaminant_hits = NULL,
   rp <- order_hits(rp)
   cand <- setdiff(remaining, nm)
   cnt <- table(rp$query)
+  if (nrow(rp)) {
+    only_self <- tapply(rp$query == rp$subject, rp$query, all)
+    st$self_only[match(names(only_self), st$id)] <- unname(only_self)
+  }
   st$n_hits[match(cand, st$id)] <- as.integer(cnt[cand])
   st$n_hits[is.na(st$n_hits)] <- 0L
   hit_tax <- tax_at(rp$subject)

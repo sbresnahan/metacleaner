@@ -126,7 +126,7 @@ You can also do it all in one go by giving `outdir` to `clean_reference()`.
 ## Choosing settings
 
 * `identity` and `coverage` (default 100 and 100). Lowering them, e.g. to
-  `identity = 99, coverage = 95`, also counts near-identical matches, so
+  `identity = 99, coverage = 95`, also counts nearly identical matches, so
   more sequences are checked against more relatives. The search is slower
   and stricter.
 * `level` (default `"genus"`). The rank at which the query and its matches
@@ -134,8 +134,8 @@ You can also do it all in one go by giving `outdir` to `clean_reference()`.
   stricter one.
 * `require`, e.g. `require = c(class = "Magnoliopsida")`, removes any
   sequence that matches something outside flowering plants.
-* `rescue` (default `TRUE`). A sequence without a full-length identical
-  match is kept if its closest match is in the same genus. Set
+* `rescue` (default `TRUE`). A sequence without an identical match over its
+  full length is kept if its closest match is in the same genus. Set
   `rescue = FALSE` to remove all such sequences.
 * `threads`. Use more CPU cores for large databases, e.g. `threads = 8`, or
   `threads = "auto"` to use all but one.

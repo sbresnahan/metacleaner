@@ -108,6 +108,11 @@ search_sequences <- function(query, database, identity = 100, coverage = 100,
 
 format_hits <- function(h, qnames, snames, n_pass) {
   h$n_pass <- n_pass[h$query]
+  reported <- tabulate(h$query[h$pass], nbins = length(qnames))
+  complete <- n_pass[h$query] <= reported[h$query]
+  if ("evidence_complete" %in% names(h)) {
+    h$evidence_complete <- h$evidence_complete & complete
+  } else h$evidence_complete <- complete
   h$query <- qnames[h$query]
   h$subject <- snames[h$subject]
   rownames(h) <- NULL
@@ -119,5 +124,6 @@ empty_hits <- function() {
              coverage = numeric(0), score = numeric(0), strand = character(0),
              qstart = integer(0), qend = integer(0), sstart = integer(0),
              send = integer(0), pass = logical(0), n_pass = integer(0),
+             evidence_complete = logical(0),
              stringsAsFactors = FALSE)
 }

@@ -43,7 +43,7 @@ best hit agrees with their taxonomy at `level` (see rule 2). Default
 \value{
 A list with elements `status` (one row per query: `id`, `flagged`,
   `reason`, `database`, `top_hit`, `identity`, `coverage`, `n_hits`,
-  `hit_taxa`) and `lineages` (the lineage table used).
+  `hit_taxa`, `evidence_complete`, `self_only`, `rescued`) and `lineages`.
 }
 \description{
 Applies the metacleaner decision rules to search results. This is the
@@ -72,6 +72,11 @@ reason it is flagged.
    that differs from the query's.
 
 Queries not flagged by any rule are kept.
+Before reference agreement is evaluated, a known truncated hit list is
+quarantined as `"incomplete reference evidence (hit limit)"`. Increase the
+search limit or supply complete, sharded evidence. User-produced hit
+tables should supply `n_pass` or `evidence_complete`; completeness cannot
+otherwise be inferred.
 }
 
 \examples{

@@ -1,3 +1,24 @@
+# metacleaner 2.1.0
+
+* `build_barcode_db()` integrates retrieval, marker extraction, cleanup,
+  taxonomy-aware dereplication and complete accession/decision audits.
+* `extract_barcodes()` supports IUPAC-aware primer pairs on both strands,
+  optional iterative profile extraction (MAFFT plus HMMER) and optional
+  ITSx. Profile-only predictions are kept separate from confirmed
+  primer-coordinate amplicons.
+* `dereplicate_by_taxonomy()` uses indexed exact sequence grouping and
+  optional within-lineage containment while keeping shared cross-taxon
+  sequences. `normalize_taxonomy()` preserves missing biological ranks.
+* NCBI downloads now freeze accession.version identifiers in a manifest
+  (`uid-summary-v1`: history EFetch UID pages followed by explicit ESummary
+  accession.version resolution) and resume only from validated,
+  manifest-bound batch files.
+* Known truncated reference hit lists are quarantined as
+  `"incomplete reference evidence (hit limit)"` instead of being treated as
+  complete taxonomic agreement. Status tables report evidence completeness,
+  rescue and `self_only` fields.
+* Existing cleaning thresholds remain 100/100.
+
 # metacleaner 2.0.0
 
 First release as an R package. This is a complete rewrite of the

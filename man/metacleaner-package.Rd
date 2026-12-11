@@ -22,6 +22,8 @@ Start with `vignette("metacleaner")`.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://seantbresnahan.com/metacleaner/}
+  \item \url{https://seantbresnahan.com/metacleaner-db}
   \item \url{https://github.com/sbresnahan/metacleaner}
   \item Report bugs at \url{https://github.com/sbresnahan/metacleaner/issues}
 }

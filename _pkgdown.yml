@@ -37,6 +37,13 @@ reference:
     contents:
       - build_reference_db
       - download_ncbi_sequences
+  - title: Barcode workflow
+    desc: Build a barcode database in one call, extract marker regions with PCR primers, and dereplicate within biological lineages.
+    contents:
+      - build_barcode_db
+      - extract_barcodes
+      - dereplicate_by_taxonomy
+      - normalize_taxonomy
   - title: Taxonomy
     desc: Read taxonomy from a file, from NCBI web services, or from a local taxonomizr database.
     contents:

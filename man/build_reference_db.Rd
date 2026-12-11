@@ -12,7 +12,11 @@ build_reference_db(
   max_records = Inf,
   keep_download = FALSE,
   api_key = Sys.getenv("ENTREZ_KEY"),
-  verbose = TRUE
+  verbose = TRUE,
+  manifest = NULL,
+  resume = TRUE,
+  batch_size = 500,
+  retries = 4L
 )
 }
 \arguments{
@@ -37,6 +41,20 @@ different genera are what reveals ambiguous or mislabeled entries.}
 environment variable.}
 
 \item{verbose}{Print progress. Default `TRUE`.}
+
+\item{manifest}{Frozen manifest path, or `NULL` (default) to place it beside
+the raw FASTA. Raw batch state and the manifest are retained even when
+`keep_download = FALSE`, allowing reuse without a new search.}
+
+\item{resume}{Resume from validated, manifest-bound batch files, never by
+counting or appending to an existing FASTA. If `FALSE` (default), existing
+output or batch state is an error.}
+
+\item{batch_size}{Records per validated local batch (max 10000). Default
+500. Transport requests may be smaller to bound request URL sizes.}
+
+\item{retries}{Maximum attempts per request, including malformed responses.
+Default 4.}
 }
 \value{
 The path to `file`, invisibly.

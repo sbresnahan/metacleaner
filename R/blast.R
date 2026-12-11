@@ -71,11 +71,14 @@ search_blast <- function(query, database, identity, coverage, max_hits, best_hit
   qi <- as.integer(sub("^.*mcq_([0-9]+).*$", "\\1", h$qseqid))
   si <- as.integer(sub("^.*mcs_([0-9]+).*$", "\\1", h$sseqid))
   if (anyNA(qi) || anyNA(si)) stop("Could not parse BLAST output IDs.", call. = FALSE)
+  raw_pairs <- unique(data.frame(query = qi, subject = si))
+  target_count <- tabulate(raw_pairs$query, nbins = length(query))
+  saturated <- ntarget < length(database) & target_count >= ntarget
   hits <- data.frame(query = qi, subject = si, identity = h$pident, coverage = h$qcovs,
                      score = h$bitscore,
                      strand = ifelse(h$sstrand == "minus", "-", "+"),
                      qstart = h$qstart, qend = h$qend, sstart = h$sstart, send = h$send,
-                     stringsAsFactors = FALSE)
+                     evidence_complete = !saturated[qi], stringsAsFactors = FALSE)
   if (exclude_self) {
     hits <- hits[names(query)[hits$query] != names(database)[hits$subject], , drop = FALSE]
   }
